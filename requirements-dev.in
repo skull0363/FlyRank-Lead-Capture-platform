@@ -1,0 +1,7 @@
+# Test and tooling packages. `-c` keeps them on the same versions as the app.
+-c requirements.txt
+pytest==9.2.0
+pytest-randomly==5.1.0
+pytest-playwright==0.10.0
+ruff==0.17.8
+pip-tools==7.7.0

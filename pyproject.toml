@@ -1,0 +1,19 @@
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra"
+markers = ["e2e: drives a real browser against running servers (slow)"]
+filterwarnings = ["error::sqlalchemy.exc.SAWarning"]
+
+[tool.ruff]
+line-length = 110
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]
+ignore = [
+    "B008",   # FastAPI's Depends(...) in defaults is the intended pattern
+    "UP012",  # encode("utf-8") is kept explicit on purpose: bcrypt and HMAC work on bytes
+]
+
+[tool.ruff.lint.per-file-ignores]
+"migrations/versions/*.py" = ["I001"]
