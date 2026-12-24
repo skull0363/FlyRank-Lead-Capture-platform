@@ -2,7 +2,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 from sqlalchemy.exc import IntegrityError
 from app.db import get_db
-from app.models.models import Tenant
+from app.models import Tenant
 from app.api.schemas import TenantRegister, TenantLogin
 from app.services.auth import hash_password, verify_password, create_token
 

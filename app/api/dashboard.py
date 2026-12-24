@@ -1,42 +1,36 @@
-from fastapi import APIRouter, Depends
-from sqlalchemy.orm import Session
-from sqlalchemy import func
-from app.db import get_db
-from app.api.deps import get_current_tenant
-from app.models.models import Submission, Widget, Tenant
+from fastapi import APIRouter, Depends, Query
+from fastapi.responses import StreamingResponse
 
-router = APIRouter()
+from app.api.deps import get_current_tenant, get_dashboard_service
+from app.clock import utcnow
+from app.models import Tenant
+from app.schemas.dashboard import StatsOut, SubmissionPage
+from app.services.dashboard import DashboardService
 
-
-@router.get("/dashboard/submissions")
-def list_submissions(tenant: Tenant = Depends(get_current_tenant), db: Session = Depends(get_db)):
-    return db.query(Submission).filter(Submission.tenant_id == tenant.id).all()
+router = APIRouter(prefix="/dashboard", tags=["dashboard"])
 
 
-@router.get("/dashboard/stats")
-def stats(tenant: Tenant = Depends(get_current_tenant), db: Session = Depends(get_db)):
-    total = db.query(func.count(Submission.id)).filter(Submission.tenant_id == tenant.id).scalar()
-    spam_count = (
-        db.query(func.count(Submission.id))
-        .filter(Submission.tenant_id == tenant.id, Submission.is_spam == True) 
-        .scalar()
+@router.get("/submissions", response_model=SubmissionPage)
+def submissions(limit: int = Query(50, ge=1, le=100), cursor: str | None = None,
+                widget_id: str | None = None, include_spam: bool = False,
+                tenant: Tenant = Depends(get_current_tenant),
+                service: DashboardService = Depends(get_dashboard_service)):
+    return service.submissions_page(tenant.id, limit=limit, cursor=cursor,
+                                    widget_id=widget_id, include_spam=include_spam)
+
+
+@router.get("/stats", response_model=StatsOut)
+def stats(days: int = Query(30, ge=1, le=365), tenant: Tenant = Depends(get_current_tenant),
+          service: DashboardService = Depends(get_dashboard_service)):
+    return service.stats(tenant.id, days, utcnow())
+
+
+@router.get("/submissions.csv")
+def export_csv(widget_id: str | None = None, include_spam: bool = False,
+               tenant: Tenant = Depends(get_current_tenant),
+               service: DashboardService = Depends(get_dashboard_service)):
+    return StreamingResponse(
+        service.export_csv(tenant.id, widget_id, include_spam),
+        media_type="text/csv; charset=utf-8",
+        headers={"Content-Disposition": 'attachment; filename="leads.csv"'},
     )
-
-    by_widget = (
-        db.query(Submission.widget_id, func.count(Submission.id))
-        .filter(Submission.tenant_id == tenant.id, Submission.is_spam == False)  
-        .group_by(Submission.widget_id)
-        .all()
-    )
-    by_country = (
-        db.query(Submission.country, func.count(Submission.id))
-        .filter(Submission.tenant_id == tenant.id, Submission.is_spam == False) 
-        .group_by(Submission.country)
-        .all()
-    )
-    return {
-        "total": total,
-        "spam_blocked": spam_count,
-        "by_widget": dict(by_widget),
-        "by_country": dict(by_country),
-    }
