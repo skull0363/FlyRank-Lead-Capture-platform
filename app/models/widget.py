@@ -21,4 +21,3 @@ class Widget(Base):
     deleted_at = Column(UTCDateTime, nullable=True)  # Part 1.4
     public_key = Column(String(64), nullable=False, unique=True)  # Part 5
     allowed_origins = Column(JSON, nullable=False, default=list)  # Part 5
-

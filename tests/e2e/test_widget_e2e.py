@@ -58,13 +58,20 @@ def embedded(servers):
         api.post("/auth/register", json={"name": "E2E", **CREDS}).raise_for_status()
         token = api.post("/auth/token", json=CREDS).json()["access_token"]
         headers = {"Authorization": f"Bearer {token}"}
-        widget = api.post("/widgets", headers=headers, json={
-            "type": "signup", "title": "E2E newsletter", "allowed_origins": [SITE],
-            "display_options": {"success_message": "Welcome aboard!"},
-            "fields": [{"name": "email", "label": "Email", "type": "email", "required": True}],
-        }).json()
+        widget = api.post(
+            "/widgets",
+            headers=headers,
+            json={
+                "type": "signup",
+                "title": "E2E newsletter",
+                "allowed_origins": [SITE],
+                "display_options": {"success_message": "Welcome aboard!"},
+                "fields": [{"name": "email", "label": "Email", "type": "email", "required": True}],
+            },
+        ).json()
     (servers / "index.html").write_text(
-        f"<!doctype html><html><body><h1>Customer page</h1>{widget['snippet']}</body></html>")
+        f"<!doctype html><html><body><h1>Customer page</h1>{widget['snippet']}</body></html>"
+    )
     return {"widget": widget, "headers": headers}
 
 
@@ -79,7 +86,8 @@ def test_widget_to_dashboard(page, embedded):
 
     items = httpx.get(f"{API}/dashboard/submissions", headers=embedded["headers"]).json()["items"]
     assert [(i["data"]["email"], i["origin"], i["is_spam"]) for i in items] == [
-        ("browser@example.com", SITE, False)]
+        ("browser@example.com", SITE, False)
+    ]
 
     # 2. The owner logs in to the dashboard and sees the lead.
     page.goto(f"{API}/app/#/login")

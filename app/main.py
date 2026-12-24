@@ -47,8 +47,12 @@ def register_error_handlers(app: FastAPI) -> None:
     @app.exception_handler(StarletteHTTPException)
     async def http_error(_: Request, exc: StarletteHTTPException):
         message = exc.detail if isinstance(exc.detail, str) else "Request failed."
-        return error_response(exc.status_code, HTTP_CODES.get(exc.status_code, "http_error"), message,
-                              headers=getattr(exc, "headers", None))
+        return error_response(
+            exc.status_code,
+            HTTP_CODES.get(exc.status_code, "http_error"),
+            message,
+            headers=getattr(exc, "headers", None),
+        )
 
     @app.exception_handler(RequestValidationError)
     async def invalid_request(_: Request, exc: RequestValidationError):
@@ -58,8 +62,12 @@ def register_error_handlers(app: FastAPI) -> None:
     @app.exception_handler(RateLimitExceeded)
     async def rate_limited(_: Request, exc: RateLimitExceeded):
         retry_after = str(exc.limit.limit.get_expiry())
-        return error_response(429, "rate_limited", "Too many requests. Please try again later.",
-                              headers={"Retry-After": retry_after})
+        return error_response(
+            429,
+            "rate_limited",
+            "Too many requests. Please try again later.",
+            headers={"Retry-After": retry_after},
+        )
 
     @app.exception_handler(Exception)
     async def unhandled(_: Request, exc: Exception):
@@ -79,13 +87,18 @@ def create_app() -> FastAPI:
 
     register_error_handlers(app)
 
-    for router in (health.router, auth.router, widgets.router, delivery.router,
-                   submissions.router, dashboard.router):
+    for router in (
+        health.router,
+        auth.router,
+        widgets.router,
+        delivery.router,
+        submissions.router,
+        dashboard.router,
+    ):
         app.include_router(router)
 
     # Part 10: the dashboard is served from the API's own origin, so it needs no CORS.
-    app.mount("/app", StaticFiles(directory=DASHBOARD_DIR, html=True, check_dir=False),
-              name="dashboard")
+    app.mount("/app", StaticFiles(directory=DASHBOARD_DIR, html=True, check_dir=False), name="dashboard")
 
     @app.get("/", include_in_schema=False)
     def root():

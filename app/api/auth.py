@@ -1,10 +1,11 @@
 from fastapi import APIRouter, Depends, HTTPException
-from sqlalchemy.orm import Session
 from sqlalchemy.exc import IntegrityError
+from sqlalchemy.orm import Session
+
+from app.api.schemas import TenantLogin, TenantRegister
 from app.db import get_db
 from app.models import Tenant
-from app.api.schemas import TenantRegister, TenantLogin
-from app.services.auth import hash_password, verify_password, create_token
+from app.services.auth import create_token, hash_password, verify_password
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 
@@ -32,8 +33,7 @@ def register(body: TenantRegister, db: Session = Depends(get_db)):
 def login(body: TenantLogin, db: Session = Depends(get_db)):
     tenant = db.query(Tenant).filter(Tenant.email == body.email).first()
     if not tenant or not verify_password(body.password, tenant.password_hash):
-
-        raise HTTPException(401, "Invalid email or password")
+        raise HTTPException(401, "Invalid email or password") from err
 
     token = create_token(tenant.id)
     return {"access_token": token, "token_type": "bearer", "tenant_id": tenant.id}

@@ -41,13 +41,29 @@ class WidgetService:
             self.origin_policy.invalidate(public_key)
 
     def to_out(self, widget: Widget, leads: int = 0) -> WidgetOut:
-        return WidgetOut.model_validate({
-            **{c: getattr(widget, c) for c in (
-                "id", "type", "title", "description", "fields", "button_text", "display_options",
-                "allowed_origins", "public_key", "version", "created_at", "updated_at")},
-            "snippet": embed_snippet(self.settings.public_base_url, widget.public_key),
-            "leads": leads,
-        })
+        return WidgetOut.model_validate(
+            {
+                **{
+                    c: getattr(widget, c)
+                    for c in (
+                        "id",
+                        "type",
+                        "title",
+                        "description",
+                        "fields",
+                        "button_text",
+                        "display_options",
+                        "allowed_origins",
+                        "public_key",
+                        "version",
+                        "created_at",
+                        "updated_at",
+                    )
+                },
+                "snippet": embed_snippet(self.settings.public_base_url, widget.public_key),
+                "leads": leads,
+            }
+        )
 
     def create(self, tenant_id: str, data: WidgetIn) -> Widget:
         widget = Widget(tenant_id=tenant_id, public_key=new_public_key(), version=1)

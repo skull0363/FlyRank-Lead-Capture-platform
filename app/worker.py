@@ -50,14 +50,19 @@ def mark_failed(session, job: Job, error: Exception) -> None:
     job.last_error = repr(error)[:2000]
     if job.attempts >= job.max_attempts:
         job.status = "dead"
-        log.error("job %s (%s) is dead after %d attempts: %s",
-                  job.id, job.kind, job.attempts, job.last_error)
+        log.error("job %s (%s) is dead after %d attempts: %s", job.id, job.kind, job.attempts, job.last_error)
     else:
         job.status = "pending"
         job.locked_at = None
         job.run_after = utcnow() + timedelta(seconds=backoff_seconds(job.attempts))
-        log.warning("job %s (%s) failed, attempt %d of %d; retrying at %s",
-                    job.id, job.kind, job.attempts, job.max_attempts, job.run_after.isoformat())
+        log.warning(
+            "job %s (%s) failed, attempt %d of %d; retrying at %s",
+            job.id,
+            job.kind,
+            job.attempts,
+            job.max_attempts,
+            job.run_after.isoformat(),
+        )
     session.commit()
 
 
@@ -96,7 +101,7 @@ def main() -> None:
         stopping = True
 
     signal.signal(signal.SIGTERM, request_stop)  # `docker stop` sends SIGTERM
-    signal.signal(signal.SIGINT, request_stop)   # Ctrl+C
+    signal.signal(signal.SIGINT, request_stop)  # Ctrl+C
 
     log.info("worker started")
     last_recovery = 0.0

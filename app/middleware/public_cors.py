@@ -45,13 +45,16 @@ class PublicCORSMiddleware:
                 and requested <= ALLOWED_REQUEST_HEADERS
             )
             if ok:
-                response = Response(status_code=204, headers={
-                    "Access-Control-Allow-Origin": origin,
-                    "Access-Control-Allow-Methods": "POST",
-                    "Access-Control-Allow-Headers": "Content-Type, Idempotency-Key",
-                    "Access-Control-Max-Age": "600",
-                    "Vary": "Origin",
-                })
+                response = Response(
+                    status_code=204,
+                    headers={
+                        "Access-Control-Allow-Origin": origin,
+                        "Access-Control-Allow-Methods": "POST",
+                        "Access-Control-Allow-Headers": "Content-Type, Idempotency-Key",
+                        "Access-Control-Max-Age": "600",
+                        "Vary": "Origin",
+                    },
+                )
             else:
                 response = Response(status_code=403, headers={"Vary": "Origin"})
             await response(scope, receive, send)
@@ -61,12 +64,16 @@ class PublicCORSMiddleware:
         #    A deleted or rotated key is a 404, exactly as it is for curl.
         if decision in ("unknown", "denied"):
             if decision == "unknown":
-                response = error_response(404, "widget_not_found", "Widget not found.",
-                                          headers={"Vary": "Origin"})
+                response = error_response(
+                    404, "widget_not_found", "Widget not found.", headers={"Vary": "Origin"}
+                )
             else:
-                response = error_response(403, "origin_not_allowed",
-                                          "This website is not allowed to use this widget.",
-                                          headers={"Vary": "Origin"})
+                response = error_response(
+                    403,
+                    "origin_not_allowed",
+                    "This website is not allowed to use this widget.",
+                    headers={"Vary": "Origin"},
+                )
             await response(scope, receive, send)
             return
 

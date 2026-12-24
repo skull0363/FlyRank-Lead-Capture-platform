@@ -10,8 +10,7 @@ tests (passwords, origins, spam...) run even before the whole app exists.
 
 import os
 
-os.environ["DATABASE_URL"] = os.environ.get(
-    "TEST_DATABASE_URL", "postgresql://test:test@localhost:5433/test")
+os.environ["DATABASE_URL"] = os.environ.get("TEST_DATABASE_URL", "postgresql://test:test@localhost:5433/test")
 os.environ["ENV"] = "test"
 os.environ["RATE_LIMIT_STORAGE"] = "memory://"
 os.environ["FORCE_EMAIL_FAILURE"] = "false"
@@ -23,7 +22,7 @@ import pytest  # noqa: E402
 
 SHOP = "https://shop.example"
 DEFAULT_IP = "203.0.113.7"  # TEST-NET-3: reserved for examples, and not a public IP
-PUBLIC_IP = "8.8.8.8"       # a public address, so geo enrichment runs (against the fakes)
+PUBLIC_IP = "8.8.8.8"  # a public address, so geo enrichment runs (against the fakes)
 
 DEFAULT_FIELDS = [
     {"name": "name", "label": "Your name", "type": "text", "required": False},
@@ -75,6 +74,7 @@ def geo():
     class Geo:
         a = FakeGeoProvider("provider_a", "Portugal", "Lisbon")
         b = FakeGeoProvider("provider_b", "Spain", "Madrid")
+
     return Geo
 
 
@@ -104,8 +104,9 @@ def client(app):
         yield c
 
 
-def register(client, email: str = "owner@example.com", password: str = "correct-horse-1",
-             name: str = "Owner") -> dict:
+def register(
+    client, email: str = "owner@example.com", password: str = "correct-horse-1", name: str = "Owner"
+) -> dict:
     """Create a tenant and return Bearer auth headers for it."""
     r = client.post("/auth/register", json={"name": name, "email": email, "password": password})
     assert r.status_code == 201, r.text
@@ -122,8 +123,11 @@ def owner(client):
 
 def create_widget(client, headers, *, fields=None, allowed_origins=(SHOP,), **overrides) -> dict:
     body = {
-        "type": "signup", "title": "Join the newsletter", "button_text": "Sign up",
-        "fields": fields or DEFAULT_FIELDS, "allowed_origins": list(allowed_origins),
+        "type": "signup",
+        "title": "Join the newsletter",
+        "button_text": "Sign up",
+        "fields": fields or DEFAULT_FIELDS,
+        "allowed_origins": list(allowed_origins),
         "display_options": {"theme": "light", "success_message": "Thanks!"},
         **overrides,
     }
@@ -137,13 +141,19 @@ def widget(client, owner):
     return create_widget(client, owner)
 
 
-def submit(client, key: str, data: dict | None = None, *, origin: str | None = SHOP,
-           idempotency_key: str | None = None, **extra):
+def submit(
+    client,
+    key: str,
+    data: dict | None = None,
+    *,
+    origin: str | None = SHOP,
+    idempotency_key: str | None = None,
+    **extra,
+):
     headers = {}
     if origin:
         headers["Origin"] = origin
     if idempotency_key:
         headers["Idempotency-Key"] = idempotency_key
-    body = {"data": data if data is not None else {"email": "ada@example.com"},
-            "elapsed_ms": 5000, **extra}
+    body = {"data": data if data is not None else {"email": "ada@example.com"}, "elapsed_ms": 5000, **extra}
     return client.post(f"/v1/w/{key}/submissions", json=body, headers=headers)

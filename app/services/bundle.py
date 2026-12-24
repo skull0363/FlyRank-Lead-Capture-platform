@@ -50,6 +50,7 @@ class WidgetBundle:
 
 
 def embed_snippet(public_base_url: str, public_key: str) -> str:
-    return (f'<script async src="{public_base_url.rstrip("/")}/v1/loader.js" '
-            f'data-widget-key="{public_key}"></script>')
-
+    return (
+        f'<script async src="{public_base_url.rstrip("/")}/v1/loader.js" '
+        f'data-widget-key="{public_key}"></script>'
+    )

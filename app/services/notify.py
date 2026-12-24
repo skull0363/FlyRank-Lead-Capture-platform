@@ -44,6 +44,7 @@ class SmtpNotifier:
 
 def build_notifier(settings) -> Notifier:
     if settings.notifier == "smtp":
-        return SmtpNotifier(settings.smtp_host, settings.smtp_port, settings.mail_from,
-                            settings.force_email_failure)
+        return SmtpNotifier(
+            settings.smtp_host, settings.smtp_port, settings.mail_from, settings.force_email_failure
+        )
     return LogNotifier(settings.force_email_failure)

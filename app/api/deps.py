@@ -17,8 +17,9 @@ CSRF_VALUE = "dashboard"
 SAFE_METHODS = {"GET", "HEAD", "OPTIONS"}
 
 
-def get_auth_service(db: Session = Depends(get_db),
-                     settings: Settings = Depends(get_settings)) -> AuthService:
+def get_auth_service(
+    db: Session = Depends(get_db), settings: Settings = Depends(get_settings)
+) -> AuthService:
     return AuthService(db, settings)
 
 
@@ -44,13 +45,17 @@ def get_geo_chain(request: Request) -> GeoChain:
     return request.app.state.geo_chain
 
 
-def get_widget_service(request: Request, db: Session = Depends(get_db),
-                       settings: Settings = Depends(get_settings)) -> WidgetService:
+def get_widget_service(
+    request: Request, db: Session = Depends(get_db), settings: Settings = Depends(get_settings)
+) -> WidgetService:
     return WidgetService(db, settings, request.app.state.origin_policy)
 
 
-def get_submission_service(db: Session = Depends(get_db), geo: GeoChain = Depends(get_geo_chain),
-                           settings: Settings = Depends(get_settings)) -> SubmissionService:
+def get_submission_service(
+    db: Session = Depends(get_db),
+    geo: GeoChain = Depends(get_geo_chain),
+    settings: Settings = Depends(get_settings),
+) -> SubmissionService:
     return SubmissionService(db, geo, settings)
 
 

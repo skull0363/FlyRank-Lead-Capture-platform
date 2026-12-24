@@ -12,8 +12,8 @@ class SubmissionIn(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     data: dict[FieldName, FieldValue] = Field(max_length=30)  # strings only: no nesting
-    hp: str | None = Field(default=None, max_length=200)      # honeypot (Part 4.4)
-    elapsed_ms: int | None = Field(default=None, ge=0)        # time trap (Part 4.4)
+    hp: str | None = Field(default=None, max_length=200)  # honeypot (Part 4.4)
+    elapsed_ms: int | None = Field(default=None, ge=0)  # time trap (Part 4.4)
 
 
 class SubmissionCreated(BaseModel):

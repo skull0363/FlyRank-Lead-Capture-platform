@@ -21,14 +21,9 @@ class Submission(Base):
     city = Column(String(100), nullable=True)
     is_spam = Column(Boolean, nullable=False, default=False)
     created_at = Column(UTCDateTime, nullable=False, default=utcnow)
-    payload_hash = Column(String(64), nullable=True) 
-    confirmation_sent_at = Column(UTCDateTime, nullable=True)  
-    ip_hash = Column(String(64), nullable=True) 
-    geo_source = Column(String(40), nullable=True) 
+    payload_hash = Column(String(64), nullable=True)
+    confirmation_sent_at = Column(UTCDateTime, nullable=True)
+    ip_hash = Column(String(64), nullable=True)
+    geo_source = Column(String(40), nullable=True)
     spam_reason = Column(String(40), nullable=True)  # Part 4.4
     origin = Column(String(255), nullable=True)  # Part 5
-
-
-
-
-

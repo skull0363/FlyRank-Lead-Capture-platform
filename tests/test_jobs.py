@@ -23,8 +23,9 @@ def test_submission_and_job_are_written_together(client, widget, db):
 
 
 def test_no_email_field_means_no_job(client, owner, db):
-    w = create_widget(client, owner, fields=[{"name": "name", "label": "Name", "type": "text",
-                                              "required": True}])
+    w = create_widget(
+        client, owner, fields=[{"name": "name", "label": "Name", "type": "text", "required": True}]
+    )
     submit(client, w["public_key"], {"name": "Ada"})
     assert db.query(Job).count() == 0
 

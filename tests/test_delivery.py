@@ -41,7 +41,10 @@ def test_config_etag_revalidation(client, owner, widget):
     same = client.get(url, headers={"If-None-Match": etag})
     assert same.status_code == 304 and same.content == b""
 
-    client.put(f"/widgets/{widget['id']}", headers=owner, json={
-        "type": "signup", "title": "Changed", "fields": DEFAULT_FIELDS, "allowed_origins": [SHOP]})
+    client.put(
+        f"/widgets/{widget['id']}",
+        headers=owner,
+        json={"type": "signup", "title": "Changed", "fields": DEFAULT_FIELDS, "allowed_origins": [SHOP]},
+    )
     changed = client.get(url, headers={"If-None-Match": etag})
     assert changed.status_code == 200 and changed.headers["etag"] != etag

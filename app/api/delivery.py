@@ -17,8 +17,11 @@ JS = "application/javascript; charset=utf-8"
 def loader(request: Request, settings: Settings = Depends(get_settings)):
     """Stable URL, short cache: points at whichever bundle is current."""
     bundle = request.app.state.bundle
-    return Response(bundle.loader_js(settings.public_base_url), media_type=JS,
-                     headers={"Cache-Control": "public, max-age=300"})
+    return Response(
+        bundle.loader_js(settings.public_base_url),
+        media_type=JS,
+        headers={"Cache-Control": "public, max-age=300"},
+    )
 
 
 @router.get("/v1/widget.{bundle_hash}.js")
@@ -27,8 +30,9 @@ def bundle(bundle_hash: str, request: Request):
     current = request.app.state.bundle
     if bundle_hash != current.hash:
         raise NotFound("Unknown widget bundle version.", code="bundle_not_found")
-    return Response(current.content, media_type=JS,
-                    headers={"Cache-Control": "public, max-age=31536000, immutable"})
+    return Response(
+        current.content, media_type=JS, headers={"Cache-Control": "public, max-age=31536000, immutable"}
+    )
 
 
 @router.get("/v1/w/{public_key}/config")
@@ -41,9 +45,11 @@ def widget_config(public_key: str, request: Request, db: Session = Depends(get_d
     if request.headers.get("if-none-match") == etag:
         return Response(status_code=304, headers=headers)  # "you already have this version"
     body = {
-        "type": widget.type, "title": widget.title, "description": widget.description,
-        "fields": widget.fields, "button_text": widget.button_text,
+        "type": widget.type,
+        "title": widget.title,
+        "description": widget.description,
+        "fields": widget.fields,
+        "button_text": widget.button_text,
         "display_options": widget.display_options,
     }
     return Response(content=json.dumps(body), media_type="application/json", headers=headers)
-

@@ -1,3 +1,11 @@
+# Local development only. The database password below is not a secret: never reuse it for a deployment.
+x-app: &app
+  build: .
+  env_file: .env
+  environment:
+    DATABASE_URL: postgresql://widget_user:widget_pass@db:5432/widget_db
+    SMTP_HOST: mailpit
+    SMTP_PORT: "1025"
 
 services:
   db:
@@ -6,9 +14,60 @@ services:
       POSTGRES_USER: widget_user
       POSTGRES_PASSWORD: widget_pass
       POSTGRES_DB: widget_db
-    ports:
-      - "5433:5432"
-    volumes:
-      - pgdata:/var/lib/postgresql/data
+    ports: ["5432:5432"]
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U widget_user -d widget_db"]
+      interval: 2s
+      retries: 30
+
+  # Throwaway database for tests: in-memory storage, empty on every start.
+  db-test:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: test
+      POSTGRES_PASSWORD: test
+      POSTGRES_DB: test
+    ports: ["5433:5432"]
+    tmpfs: /var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U test -d test"]
+      interval: 2s
+      retries: 30
+
+  migrate:
+    <<: *app
+    command: alembic upgrade head
+    depends_on: { db: { condition: service_healthy } }
+
+  api:
+    <<: *app
+    ports: ["8000:8000"]
+    depends_on: { migrate: { condition: service_completed_successfully } }
+
+  worker:
+    <<: *app
+    command: python -m app.worker
+    depends_on: { migrate: { condition: service_completed_successfully } }
+
+  customer-site:
+    image: python:3.12-slim
+    working_dir: /site
+    volumes: ["./customer_site:/site:ro"]
+    command: python -m http.server 5500
+    ports: ["5500:5500"]
+
+  # A second "website" on another port, to show a widget refusing to run where it isn't allowed.
+  other-site:
+    image: python:3.12-slim
+    working_dir: /site
+    volumes: ["./customer_site:/site:ro"]
+    command: python -m http.server 5501
+    ports: ["5501:5501"]
+
+  mailpit:
+    image: axllent/mailpit  # pin a version tag from hub.docker.com/r/axllent/mailpit
+    ports: ["8025:8025"]
+
 volumes:
   pgdata:

@@ -22,8 +22,9 @@ def test_register_then_get_token(client):
 
 def test_duplicate_email_is_409(client):
     register(client)
-    r = client.post("/auth/register", json={"name": "B", "email": "OWNER@example.com",
-                                            "password": "another-pass-1"})
+    r = client.post(
+        "/auth/register", json={"name": "B", "email": "OWNER@example.com", "password": "another-pass-1"}
+    )
     assert r.status_code == 409
     assert r.json()["error"]["code"] == "email_taken"
 

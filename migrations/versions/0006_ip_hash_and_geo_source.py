@@ -7,6 +7,7 @@ Create Date: 2026-12-22
 Three steps: add the new column, fill it from the old one, drop the old one.
 Autogenerate can only write the first and last; the middle is yours.
 """
+
 from alembic import op
 import sqlalchemy as sa
 
@@ -18,8 +19,12 @@ down_revision = "0005"
 branch_labels = None
 depends_on = None
 
-submissions = sa.table("submissions", sa.column("id", sa.String),
-                       sa.column("ip_address", sa.String), sa.column("ip_hash", sa.String))
+submissions = sa.table(
+    "submissions",
+    sa.column("id", sa.String),
+    sa.column("ip_address", sa.String),
+    sa.column("ip_hash", sa.String),
+)
 
 
 def upgrade() -> None:
@@ -29,11 +34,13 @@ def upgrade() -> None:
 
     secret = get_settings().ip_hash_secret
     conn = op.get_bind()
-    rows = conn.execute(sa.select(submissions.c.id, submissions.c.ip_address)
-                        .where(submissions.c.ip_address.is_not(None))).all()
+    rows = conn.execute(
+        sa.select(submissions.c.id, submissions.c.ip_address).where(submissions.c.ip_address.is_not(None))
+    ).all()
     for submission_id, ip in rows:
-        conn.execute(submissions.update().where(submissions.c.id == submission_id)
-                     .values(ip_hash=hash_ip(ip, secret)))
+        conn.execute(
+            submissions.update().where(submissions.c.id == submission_id).values(ip_hash=hash_ip(ip, secret))
+        )
 
     with op.batch_alter_table("submissions") as batch:
         batch.drop_column("ip_address")

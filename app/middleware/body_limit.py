@@ -26,8 +26,9 @@ class BodySizeLimitMiddleware:
         elif length is not None and not length.isdigit():
             response = error_response(400, "invalid_content_length", "Content-Length must be a number.")
         elif length is not None and int(length) > self.max_bytes:
-            response = error_response(413, "payload_too_large",
-                                      f"Request body must be at most {self.max_bytes} bytes.")
+            response = error_response(
+                413, "payload_too_large", f"Request body must be at most {self.max_bytes} bytes."
+            )
         else:
             # No Content-Length and no Transfer-Encoding means an empty body (HTTP/1.1 rules).
             await self.app(scope, receive, send)

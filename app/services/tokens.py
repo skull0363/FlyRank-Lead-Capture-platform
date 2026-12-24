@@ -7,8 +7,7 @@ from app.errors import Unauthenticated
 ALGORITHM = "HS256"
 
 
-def create_token(tenant_id: str, token_version: int, secret: str, ttl_hours: int,
-                 now: datetime) -> str:
+def create_token(tenant_id: str, token_version: int, secret: str, ttl_hours: int, now: datetime) -> str:
     payload = {
         "sub": tenant_id,
         "tv": token_version,
@@ -21,8 +20,7 @@ def create_token(tenant_id: str, token_version: int, secret: str, ttl_hours: int
 def decode_token(token: str, secret: str) -> dict:
     try:
         # algorithms=[...] is pinned: the token's own "alg" header is never trusted.
-        claims = jwt.decode(token, secret, algorithms=[ALGORITHM],
-                            options={"require": ["sub", "exp", "iat"]})
+        claims = jwt.decode(token, secret, algorithms=[ALGORITHM], options={"require": ["sub", "exp", "iat"]})
     except jwt.PyJWTError as exc:
         raise Unauthenticated("Your session is invalid or has expired.") from exc
     if not isinstance(claims.get("tv"), int):

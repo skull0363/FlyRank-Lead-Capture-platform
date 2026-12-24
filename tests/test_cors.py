@@ -6,9 +6,14 @@ EVIL = "https://evil.example"
 
 
 def preflight(client, key, origin, headers="content-type, idempotency-key"):
-    return client.options(f"/v1/w/{key}/submissions", headers={
-        "Origin": origin, "Access-Control-Request-Method": "POST",
-        "Access-Control-Request-Headers": headers})
+    return client.options(
+        f"/v1/w/{key}/submissions",
+        headers={
+            "Origin": origin,
+            "Access-Control-Request-Method": "POST",
+            "Access-Control-Request-Headers": headers,
+        },
+    )
 
 
 def test_preflight_from_allowed_origin(client, widget):
@@ -23,9 +28,11 @@ def test_preflight_from_allowed_origin(client, widget):
 
 def test_preflight_refusals(client, widget):
     key = widget["public_key"]
-    for r in (preflight(client, key, EVIL),
-              preflight(client, key, SHOP, headers="content-type, x-evil"),
-              preflight(client, key, "null")):
+    for r in (
+        preflight(client, key, EVIL),
+        preflight(client, key, SHOP, headers="content-type, x-evil"),
+        preflight(client, key, "null"),
+    ):
         assert r.status_code == 403
         assert "access-control-allow-origin" not in r.headers
 
@@ -44,8 +51,11 @@ def test_errors_from_an_allowed_origin_carry_cors_headers(app, client, widget):
     assert invalid.status_code == 400
     assert invalid.headers["access-control-allow-origin"] == SHOP  # the widget can read its 400
 
-    too_big = client.post(f"/v1/w/{key}/submissions", content=b"x" * 20_000,
-                          headers={"Content-Type": "application/json", "Origin": SHOP})
+    too_big = client.post(
+        f"/v1/w/{key}/submissions",
+        content=b"x" * 20_000,
+        headers={"Content-Type": "application/json", "Origin": SHOP},
+    )
     assert too_big.status_code == 413
     assert too_big.headers["access-control-allow-origin"] == SHOP
 
@@ -70,9 +80,16 @@ def test_platform_origin_may_preview_config_but_not_submit(client, widget):
 
 def test_changing_domains_takes_effect_immediately_in_this_process(client, owner, widget):
     assert submit(client, widget["public_key"], origin="https://new.example").status_code == 403
-    client.put(f"/widgets/{widget['id']}", headers=owner, json={
-        "type": "signup", "title": "W", "fields": widget["fields"],
-        "allowed_origins": [SHOP, "https://new.example"]})
+    client.put(
+        f"/widgets/{widget['id']}",
+        headers=owner,
+        json={
+            "type": "signup",
+            "title": "W",
+            "fields": widget["fields"],
+            "allowed_origins": [SHOP, "https://new.example"],
+        },
+    )
     assert submit(client, widget["public_key"], origin="https://new.example").status_code == 201
 
 

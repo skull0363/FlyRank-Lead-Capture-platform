@@ -7,6 +7,7 @@ Create Date: 2026-12-22
 Adding a NOT NULL column to a table that may have rows: add it nullable,
 give every existing row a value, then make it NOT NULL.
 """
+
 import secrets
 
 from alembic import op
@@ -28,8 +29,11 @@ def upgrade() -> None:
 
     conn = op.get_bind()
     for (widget_id,) in conn.execute(sa.select(widgets.c.id)).all():
-        conn.execute(widgets.update().where(widgets.c.id == widget_id)
-                     .values(public_key="wk_" + secrets.token_urlsafe(18)))
+        conn.execute(
+            widgets.update()
+            .where(widgets.c.id == widget_id)
+            .values(public_key="wk_" + secrets.token_urlsafe(18))
+        )
 
     with op.batch_alter_table("widgets") as batch:
         batch.alter_column("public_key", existing_type=sa.String(64), nullable=False)

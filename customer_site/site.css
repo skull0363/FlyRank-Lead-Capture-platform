@@ -1,0 +1,4 @@
+/* Deliberately hostile styles: the widget's Shadow DOM must be unaffected by them. */
+body { font-family: Georgia, serif; max-width: 640px; margin: 40px auto; padding: 0 16px; }
+input { width: 2000px; }
+button { text-transform: uppercase; letter-spacing: 6px; }

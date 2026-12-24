@@ -22,12 +22,20 @@ def test_widget_validation(client, owner):
 
 
 def test_allowed_origins_are_normalised_and_checked_per_entry(client, owner):
-    w = create_widget(client, owner, allowed_origins=["https://Shop.example:443/", SHOP,
-                                                      "https://*.Blog.example"])
+    w = create_widget(
+        client, owner, allowed_origins=["https://Shop.example:443/", SHOP, "https://*.Blog.example"]
+    )
     assert w["allowed_origins"] == [SHOP, "https://*.blog.example"]
-    r = client.post("/widgets", headers=owner, json={
-        "type": "signup", "title": "T", "fields": DEFAULT_FIELDS,
-        "allowed_origins": [SHOP, "not-an-origin", "https://x.example/path"]})
+    r = client.post(
+        "/widgets",
+        headers=owner,
+        json={
+            "type": "signup",
+            "title": "T",
+            "fields": DEFAULT_FIELDS,
+            "allowed_origins": [SHOP, "not-an-origin", "https://x.example/path"],
+        },
+    )
     assert r.status_code == 422
     assert set(r.json()["error"]["details"]["fields"]) == {"allowed_origins.1", "allowed_origins.2"}
 

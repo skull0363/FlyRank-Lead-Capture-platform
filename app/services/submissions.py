@@ -59,8 +59,7 @@ def validate_against_widget(fields: list[dict], data: dict[str, str]) -> dict[st
     if problems:
         kinds = set(problems.values())
         code = PROBLEM_CODES[kinds.pop()] if len(kinds) == 1 else "validation_failed"
-        raise ValidationFailed("Some fields need attention.", code=code,
-                               details={"fields": problems})
+        raise ValidationFailed("Some fields need attention.", code=code, details={"fields": problems})
     return cleaned
 
 
@@ -88,18 +87,24 @@ class SubmissionService:
                 raise Forbidden("An Origin header is required.", code="origin_required")
             return None
         if not origin_allowed(origin, widget.allowed_origins):
-            raise Forbidden("This website is not allowed to use this widget.",
-                            code="origin_not_allowed")
+            raise Forbidden("This website is not allowed to use this widget.", code="origin_not_allowed")
         return normalize_origin(origin)
 
     def _replay(self, existing: Submission, fingerprint: str) -> SubmitResult:
         if existing.payload_hash and existing.payload_hash != fingerprint:
-            raise Conflict("This Idempotency-Key was already used for different data.",
-                           code="idempotency_key_reused")
+            raise Conflict(
+                "This Idempotency-Key was already used for different data.", code="idempotency_key_reused"
+            )
         return SubmitResult(id=existing.id, replayed=True)
 
-    def submit(self, public_key: str, raw: SubmissionIn, client_ip: str | None,
-               idempotency_key: str | None, origin: str | None) -> SubmitResult:
+    def submit(
+        self,
+        public_key: str,
+        raw: SubmissionIn,
+        client_ip: str | None,
+        idempotency_key: str | None,
+        origin: str | None,
+    ) -> SubmitResult:
         widget = widget_repo.get_public(self.session, public_key)
         if widget is None:
             raise NotFound("Widget not found.", code="widget_not_found")
@@ -115,19 +120,29 @@ class SubmissionService:
         reason = spam_reason(raw.hp, raw.elapsed_ms)
         geo = None if reason else self.geo.enrich(client_ip)  # spam gets no enrichment
         submission = Submission(
-            tenant_id=widget.tenant_id, widget_id=widget.id, data=cleaned,
-            idempotency_key=idempotency_key, payload_hash=fingerprint,
+            tenant_id=widget.tenant_id,
+            widget_id=widget.id,
+            data=cleaned,
+            idempotency_key=idempotency_key,
+            payload_hash=fingerprint,
             ip_hash=hash_ip(client_ip, self.settings.ip_hash_secret) if client_ip else None,
-            country=geo.country if geo else None, city=geo.city if geo else None,
+            country=geo.country if geo else None,
+            city=geo.city if geo else None,
             geo_source=geo.source if geo else None,
-            is_spam=reason is not None, spam_reason=reason, origin=stored_origin,
+            is_spam=reason is not None,
+            spam_reason=reason,
+            origin=stored_origin,
         )
         try:
             submission_repo.add(self.session, submission)
             if reason is None and first_email(widget.fields, cleaned):
                 # Same transaction as the submission: both are stored, or neither is.
-                job_repo.enqueue(self.session, "send_confirmation",
-                                 {"submission_id": submission.id}, tenant_id=widget.tenant_id)
+                job_repo.enqueue(
+                    self.session,
+                    "send_confirmation",
+                    {"submission_id": submission.id},
+                    tenant_id=widget.tenant_id,
+                )
             self.session.commit()
         except IntegrityError:
             self.session.rollback()

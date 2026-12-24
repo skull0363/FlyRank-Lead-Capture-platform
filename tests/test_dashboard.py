@@ -8,8 +8,15 @@ from tests.conftest import submit
 def add_rows(db, widget_id, tenant_id, n, *, start=None, step=timedelta(minutes=1), **fields):
     start = start or utcnow() - timedelta(days=1)
     for i in range(n):
-        db.add(Submission(tenant_id=tenant_id, widget_id=widget_id, data={"email": f"u{i}@example.com"},
-                          created_at=start + i * step, **fields))
+        db.add(
+            Submission(
+                tenant_id=tenant_id,
+                widget_id=widget_id,
+                data={"email": f"u{i}@example.com"},
+                created_at=start + i * step,
+                **fields,
+            )
+        )
     db.commit()
 
 
@@ -51,8 +58,20 @@ def test_bad_cursor_and_bad_limit(client, owner):
 def test_responses_are_an_allow_list(client, owner, widget):
     submit(client, widget["public_key"])
     [item] = client.get("/dashboard/submissions", headers=owner).json()["items"]
-    assert set(item) == {"id", "widget_id", "widget_title", "widget_deleted", "data", "country", "city",
-                         "geo_source", "origin", "is_spam", "spam_reason", "created_at"}
+    assert set(item) == {
+        "id",
+        "widget_id",
+        "widget_title",
+        "widget_deleted",
+        "data",
+        "country",
+        "city",
+        "geo_source",
+        "origin",
+        "is_spam",
+        "spam_reason",
+        "created_at",
+    }
 
 
 def test_stats_fill_empty_days_and_split_spam(client, owner, widget, db):

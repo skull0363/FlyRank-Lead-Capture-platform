@@ -12,4 +12,3 @@ class Tenant(Base):
     email = Column(String(320), nullable=False, unique=True)
     password_hash = Column(String(100), nullable=False)
     created_at = Column(UTCDateTime, nullable=False, default=utcnow)
-

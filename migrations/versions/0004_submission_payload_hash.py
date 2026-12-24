@@ -4,6 +4,7 @@ Revision ID: 0004
 Revises: 0003
 Create Date: 2026-12-22
 """
+
 from alembic import op
 import sqlalchemy as sa
 

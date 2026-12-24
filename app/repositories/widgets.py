@@ -8,16 +8,20 @@ from app.models import Submission, Widget
 
 def get_owned(session: Session, tenant_id: str, widget_id: str) -> Widget | None:
     return session.execute(
-        select(Widget).where(Widget.id == widget_id, Widget.tenant_id == tenant_id,
-                             Widget.deleted_at.is_(None))
+        select(Widget).where(
+            Widget.id == widget_id, Widget.tenant_id == tenant_id, Widget.deleted_at.is_(None)
+        )
     ).scalar_one_or_none()
 
 
 def list_owned(session: Session, tenant_id: str) -> list[Widget]:
-    return list(session.execute(
-        select(Widget).where(Widget.tenant_id == tenant_id, Widget.deleted_at.is_(None))
-        .order_by(Widget.created_at.desc(), Widget.id.desc())
-    ).scalars())
+    return list(
+        session.execute(
+            select(Widget)
+            .where(Widget.tenant_id == tenant_id, Widget.deleted_at.is_(None))
+            .order_by(Widget.created_at.desc(), Widget.id.desc())
+        ).scalars()
+    )
 
 
 def get_public(session: Session, public_key: str) -> Widget | None:

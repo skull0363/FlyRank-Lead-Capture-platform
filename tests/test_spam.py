@@ -16,8 +16,8 @@ def test_honeypot_looks_like_success_but_is_flagged(app, widget, db, geo):
     assert r.status_code == 201  # same response as a real lead: the bot learns nothing
     row = db.query(Submission).one()
     assert (row.is_spam, row.spam_reason) == (True, "honeypot")
-    assert db.query(Job).count() == 0   # no confirmation email for spam
-    assert geo.a.calls == []            # no paid lookups for spam
+    assert db.query(Job).count() == 0  # no confirmation email for spam
+    assert geo.a.calls == []  # no paid lookups for spam
 
 
 def test_too_fast_is_flagged(client, widget, db):

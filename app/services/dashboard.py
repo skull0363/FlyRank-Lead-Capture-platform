@@ -50,10 +50,17 @@ def safe_cell(value) -> str:
 
 def to_out(submission: Submission, widget: Widget) -> SubmissionOut:
     return SubmissionOut(
-        id=submission.id, widget_id=widget.id, widget_title=widget.title,
-        widget_deleted=widget.deleted_at is not None, data=submission.data,
-        country=submission.country, city=submission.city, geo_source=submission.geo_source,
-        origin=submission.origin, is_spam=submission.is_spam, spam_reason=submission.spam_reason,
+        id=submission.id,
+        widget_id=widget.id,
+        widget_title=widget.title,
+        widget_deleted=widget.deleted_at is not None,
+        data=submission.data,
+        country=submission.country,
+        city=submission.city,
+        geo_source=submission.geo_source,
+        origin=submission.origin,
+        is_spam=submission.is_spam,
+        spam_reason=submission.spam_reason,
         created_at=submission.created_at,
     )
 
@@ -62,11 +69,18 @@ class DashboardService:
     def __init__(self, session: Session):
         self.session = session
 
-    def submissions_page(self, tenant_id: str, *, limit: int, cursor: str | None,
-                         widget_id: str | None, include_spam: bool) -> SubmissionPage:
+    def submissions_page(
+        self, tenant_id: str, *, limit: int, cursor: str | None, widget_id: str | None, include_spam: bool
+    ) -> SubmissionPage:
         after = decode_cursor(cursor) if cursor else None
-        rows = submission_repo.page_for_tenant(self.session, tenant_id, limit=limit + 1, after=after,
-                                               widget_id=widget_id, include_spam=include_spam)
+        rows = submission_repo.page_for_tenant(
+            self.session,
+            tenant_id,
+            limit=limit + 1,
+            after=after,
+            widget_id=widget_id,
+            include_spam=include_spam,
+        )
         has_more = len(rows) > limit  # we fetched one extra row to find out
         rows = rows[:limit]
         next_cursor = encode_cursor(rows[-1][0].created_at, rows[-1][0].id) if has_more else None
@@ -82,13 +96,20 @@ class DashboardService:
             spam_blocked=submission_repo.count_in_window(self.session, tenant_id, since, spam=True),
             failed_notifications=job_repo.count_dead_for_tenant(self.session, tenant_id),
             # Every day in the window, including days with no leads (GROUP BY skips those).
-            daily=[DailyCount(date=first_day + timedelta(days=i),
-                              leads=per_day.get(first_day + timedelta(days=i), 0))
-                   for i in range(days)],
-            by_widget=[WidgetCount(widget_id=w, title=t, leads=n)
-                       for w, t, n in submission_repo.by_widget(self.session, tenant_id, since)],
-            by_country=[CountryCount(country=c or "Unknown", leads=n)
-                        for c, n in submission_repo.by_country(self.session, tenant_id, since)],
+            daily=[
+                DailyCount(
+                    date=first_day + timedelta(days=i), leads=per_day.get(first_day + timedelta(days=i), 0)
+                )
+                for i in range(days)
+            ],
+            by_widget=[
+                WidgetCount(widget_id=w, title=t, leads=n)
+                for w, t, n in submission_repo.by_widget(self.session, tenant_id, since)
+            ],
+            by_country=[
+                CountryCount(country=c or "Unknown", leads=n)
+                for c, n in submission_repo.by_country(self.session, tenant_id, since)
+            ],
         )
 
     def export_csv(self, tenant_id: str, widget_id: str | None, include_spam: bool) -> Iterator[str]:
@@ -114,13 +135,28 @@ class DashboardService:
         yield flush()
         after = None
         while True:
-            rows = submission_repo.page_for_tenant(self.session, tenant_id, limit=EXPORT_BATCH,
-                                                   after=after, widget_id=widget_id,
-                                                   include_spam=include_spam)
+            rows = submission_repo.page_for_tenant(
+                self.session,
+                tenant_id,
+                limit=EXPORT_BATCH,
+                after=after,
+                widget_id=widget_id,
+                include_spam=include_spam,
+            )
             for s, w in rows:
-                writer.writerow([safe_cell(v) for v in (
-                    s.created_at.isoformat(), w.title, *(s.data.get(n, "") for n in field_names),
-                    s.country, s.city, s.origin)])
+                writer.writerow(
+                    [
+                        safe_cell(v)
+                        for v in (
+                            s.created_at.isoformat(),
+                            w.title,
+                            *(s.data.get(n, "") for n in field_names),
+                            s.country,
+                            s.city,
+                            s.origin,
+                        )
+                    ]
+                )
             if rows:
                 yield flush()
             if len(rows) < EXPORT_BATCH:

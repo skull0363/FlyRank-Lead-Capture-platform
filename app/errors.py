@@ -13,8 +13,14 @@ class AppError(Exception):
     code = "bad_request"
     message = "The request could not be processed."
 
-    def __init__(self, message: str | None = None, *, code: str | None = None,
-                 details: dict | None = None, headers: dict | None = None):
+    def __init__(
+        self,
+        message: str | None = None,
+        *,
+        code: str | None = None,
+        details: dict | None = None,
+        headers: dict | None = None,
+    ):
         self.message = message or self.message
         self.code = code or self.code
         self.details = details
@@ -57,8 +63,9 @@ def error_body(code: str, message: str, details: dict | None = None) -> dict:
     return {"error": error, "request_id": request_id_var.get()}
 
 
-def error_response(status: int, code: str, message: str, details: dict | None = None,
-                   headers: dict | None = None) -> JSONResponse:
+def error_response(
+    status: int, code: str, message: str, details: dict | None = None, headers: dict | None = None
+) -> JSONResponse:
     """The single error envelope, usable from routes, handlers and raw ASGI middleware."""
     all_headers = dict(headers or {})
     request_id = request_id_var.get()

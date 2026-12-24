@@ -23,8 +23,11 @@ def test_contract_violations_are_400_with_every_problem_listed(client, owner, db
     assert r.status_code == 400
     body = r.json()["error"]
     assert body["code"] == "validation_failed"  # several kinds of problem at once
-    assert body["details"]["fields"] == {"colour": "unknown_field", "email": "invalid_email",
-                                         "name": "required"}
+    assert body["details"]["fields"] == {
+        "colour": "unknown_field",
+        "email": "invalid_email",
+        "name": "required",
+    }
     assert db.query(Submission).count() == 0
 
 
@@ -48,8 +51,11 @@ def test_shape_violations_are_422(client, widget):
     assert submit(client, key, {"email": 42}).status_code == 422
     assert submit(client, key, {f"k{i}": "v" for i in range(31)}).status_code == 422
     assert submit(client, key, {"email": "a@example.com"}, widget_id="smuggled").status_code == 422
-    r = client.post(f"/v1/w/{key}/submissions", content=b"{not json",
-                    headers={"Content-Type": "application/json", "Origin": "https://shop.example"})
+    r = client.post(
+        f"/v1/w/{key}/submissions",
+        content=b"{not json",
+        headers={"Content-Type": "application/json", "Origin": "https://shop.example"},
+    )
     assert r.status_code == 422
     assert r.json()["error"]["code"] == "invalid_request"
 
