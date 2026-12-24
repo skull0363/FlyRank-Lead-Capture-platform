@@ -1,49 +1,49 @@
-from fastapi import APIRouter, HTTPException, Response
+import json
+
+from fastapi import APIRouter, Depends, Request, Response
 from sqlalchemy.orm import Session
-from fastapi import Depends
+
+from app.config import Settings, get_settings
 from app.db import get_db
-from app.models.models import Widget
+from app.errors import NotFound
+from app.repositories import widgets as widget_repo
 
-router = APIRouter()
+router = APIRouter(tags=["public"])
 
-@router.get("/widgets/{widget_id}/config")
-def get_config(widget_id: str, response: Response, db: Session = Depends(get_db)):
-    w = db.query(Widget).filter(Widget.id == widget_id).first()
-    if not w: raise HTTPException(404, "not found")
-    response.headers["Cache-Control"] = "public, max-age=60"  # short-lived config cache
-    return {
-        "id": w.id, "type": w.type, "title": w.title, "description": w.description,
-        "fields": w.fields, "button_text": w.button_text, "version": w.version,
+JS = "application/javascript; charset=utf-8"
+
+
+@router.get("/v1/loader.js")
+def loader(request: Request, settings: Settings = Depends(get_settings)):
+    """Stable URL, short cache: points at whichever bundle is current."""
+    bundle = request.app.state.bundle
+    return Response(bundle.loader_js(settings.public_base_url), media_type=JS,
+                     headers={"Cache-Control": "public, max-age=300"})
+
+
+@router.get("/v1/widget.{bundle_hash}.js")
+def bundle(bundle_hash: str, request: Request):
+    """Content-addressed URL: the content behind it never changes, so cache it forever."""
+    current = request.app.state.bundle
+    if bundle_hash != current.hash:
+        raise NotFound("Unknown widget bundle version.", code="bundle_not_found")
+    return Response(current.content, media_type=JS,
+                    headers={"Cache-Control": "public, max-age=31536000, immutable"})
+
+
+@router.get("/v1/w/{public_key}/config")
+def widget_config(public_key: str, request: Request, db: Session = Depends(get_db)):
+    widget = widget_repo.get_public(db, public_key)
+    if widget is None:
+        raise NotFound("Widget not found.", code="widget_not_found")
+    etag = f'"w-{widget.id}-v{widget.version}"'
+    headers = {"Cache-Control": "public, max-age=60", "ETag": etag}
+    if request.headers.get("if-none-match") == etag:
+        return Response(status_code=304, headers=headers)  # "you already have this version"
+    body = {
+        "type": widget.type, "title": widget.title, "description": widget.description,
+        "fields": widget.fields, "button_text": widget.button_text,
+        "display_options": widget.display_options,
     }
+    return Response(content=json.dumps(body), media_type="application/json", headers=headers)
 
-@router.get("/widget.js")
-def get_widget_script(response: Response):
-    response.headers["Cache-Control"] = "public, max-age=31536000, immutable"  # long cache, versioned via query param
-    return Response(content=WIDGET_JS, media_type="application/javascript")
-
-WIDGET_JS = """
-(function() {
-  const script = document.currentScript;
-  const id = new URL(script.src).searchParams.get('id');
-  fetch(`http://localhost:8000/widgets/${id}/config`)
-    .then(r => r.json())
-    .then(cfg => {
-      const div = document.createElement('div');
-      div.innerHTML = `<form id="w-form">
-        ${cfg.fields.map(f => `<input name="${f.name}" placeholder="${f.name}" ${f.required ? 'required' : ''}>`).join('')}
-        <input type="text" name="honeypot" style="display:none">
-        <button type="submit">${cfg.button_text}</button>
-      </form>`;
-      script.parentNode.insertBefore(div, script.nextSibling);
-      div.querySelector('#w-form').addEventListener('submit', function(e) {
-        e.preventDefault();
-        const data = Object.fromEntries(new FormData(e.target));
-        const honeypot = data.honeypot; delete data.honeypot;
-        fetch('http://localhost:8000/submissions', {
-          method: 'POST', headers: {'Content-Type': 'application/json'},
-          body: JSON.stringify({widget_id: id, data, honeypot})
-        }).then(() => alert('Submitted!'));
-      });
-    });
-})();
-"""

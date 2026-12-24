@@ -25,6 +25,8 @@ class Submission(Base):
     confirmation_sent_at = Column(UTCDateTime, nullable=True)  
     ip_hash = Column(String(64), nullable=True) 
     geo_source = Column(String(40), nullable=True) 
+    spam_reason = Column(String(40), nullable=True)  # Part 4.4
+
 
 
 
