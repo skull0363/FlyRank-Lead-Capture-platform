@@ -1,81 +1,34 @@
-from fastapi import APIRouter, Depends, HTTPException, Request, Header
-from typing import Optional
-from slowapi import Limiter
-from slowapi.util import get_remote_address
-from sqlalchemy.orm import Session
-from sqlalchemy.exc import IntegrityError
-from app.db import get_db
-from app.models.models import Widget, Submission
-from app.api.schemas import SubmissionCreate
-from app.services.geo import enrich_ip
-from app.services.notify import send_confirmation
+import re
 
-router = APIRouter()
-limiter = Limiter(key_func=get_remote_address)
+from fastapi import APIRouter, Depends, Header, Request, Response, status
 
-MAX_BODY_BYTES = 10_000  
+from app.api.deps import get_submission_service
+from app.config import get_settings
+from app.errors import ValidationFailed
+from app.limiter import client_ip, limiter, widget_key
+from app.schemas.submissions import SubmissionCreated, SubmissionIn
+from app.services.submissions import SubmissionService
+
+router = APIRouter(tags=["public"])
+
+IDEMPOTENCY_KEY = re.compile(r"^[A-Za-z0-9_-]{1,100}$")
 
 
-@router.post("/submissions")
-@limiter.limit("5/minute") 
-async def create_submission(
-    payload: SubmissionCreate,
-    request: Request,
-    db: Session = Depends(get_db),
-    idempotency_key: Optional[str] = Header(None, alias="Idempotency-Key"),
-):
-    raw = await request.body()
-    if len(raw) > MAX_BODY_BYTES:
-        raise HTTPException(413, detail={"error": "payload_too_large"})
-
-    widget = db.query(Widget).filter(Widget.id == payload.widget_id).first()
-    if not widget:
-        raise HTTPException(404, detail={"error": "widget_not_found"})
-    if idempotency_key:
-        existing = (
-            db.query(Submission)
-            .filter(Submission.widget_id == widget.id, Submission.idempotency_key == idempotency_key)
-            .first()
-        )
-        if existing:
-            return {"status": "ok", "id": existing.id}
-
-    required_names = [f["name"] for f in widget.fields if f.get("required")]
-    missing = [n for n in required_names if n not in payload.data or not str(payload.data[n]).strip()]
-    if missing:
-        raise HTTPException(400, detail={"error": "missing_required_fields", "fields": missing})
-    is_spam = bool(payload.honeypot)
-
-    ip = request.client.host
-    country, city = (None, None) if is_spam else enrich_ip(ip)
-
-    submission = Submission(
-        widget_id=widget.id,
-        tenant_id=widget.tenant_id,
-        payload=payload.data,
-        ip_address=ip,
-        country=country,
-        city=city,
-        is_spam=is_spam,
-        idempotency_key=idempotency_key,
-    )
-    db.add(submission)
-    try:
-        db.commit()
-    except IntegrityError:
-        db.rollback()
-        existing = (
-            db.query(Submission)
-            .filter(Submission.widget_id == widget.id, Submission.idempotency_key == idempotency_key)
-            .first()
-        )
-        return {"status": "ok", "id": existing.id}
-    db.refresh(submission)
-
-    if not is_spam:
-        try:
-            send_confirmation(payload.data.get("email"), widget.title)
-        except Exception:
-            pass  
-
-    return {"status": "ok", "id": submission.id}
+# Plain `def`, not `async def`: the service does blocking database and HTTP calls,
+# so FastAPI must run it in the thread pool instead of on the event loop.
+@router.post("/v1/w/{public_key}/submissions", response_model=SubmissionCreated,
+             status_code=status.HTTP_201_CREATED)
+@limiter.limit(lambda: get_settings().submit_limit_per_ip)
+@limiter.limit(lambda: get_settings().submit_limit_per_widget, key_func=widget_key)
+def submit(public_key: str, request: Request, response: Response, body: SubmissionIn,
+           idempotency_key: str | None = Header(default=None),
+           service: SubmissionService = Depends(get_submission_service)):
+    if idempotency_key is not None and not IDEMPOTENCY_KEY.match(idempotency_key):
+        raise ValidationFailed("Idempotency-Key must be 1-100 letters, digits, '-' or '_'.",
+                               code="invalid_idempotency_key")
+    result = service.submit(public_key, body, client_ip(request), idempotency_key,
+                            request.headers.get("origin"))
+    if result.replayed:
+        response.status_code = status.HTTP_200_OK
+        response.headers["Idempotent-Replayed"] = "true"
+    return SubmissionCreated(id=result.id)

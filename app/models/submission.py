@@ -17,8 +17,14 @@ class Submission(Base):
     widget_id = Column(String(36), ForeignKey("widgets.id"), nullable=False)
     data = Column(JSON, nullable=False)
     idempotency_key = Column(String(100), nullable=True)
-    ip_address = Column(String(45), nullable=True)
     country = Column(String(100), nullable=True)
     city = Column(String(100), nullable=True)
     is_spam = Column(Boolean, nullable=False, default=False)
     created_at = Column(UTCDateTime, nullable=False, default=utcnow)
+    payload_hash = Column(String(64), nullable=True) 
+    confirmation_sent_at = Column(UTCDateTime, nullable=True)  
+    ip_hash = Column(String(64), nullable=True) 
+    geo_source = Column(String(40), nullable=True) 
+
+
+
