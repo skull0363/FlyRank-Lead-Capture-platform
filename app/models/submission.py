@@ -26,6 +26,8 @@ class Submission(Base):
     ip_hash = Column(String(64), nullable=True) 
     geo_source = Column(String(40), nullable=True) 
     spam_reason = Column(String(40), nullable=True)  # Part 4.4
+    origin = Column(String(255), nullable=True)  # Part 5
+
 
 
 

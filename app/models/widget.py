@@ -19,4 +19,6 @@ class Widget(Base):
     created_at = Column(UTCDateTime, nullable=False, default=utcnow)
     updated_at = Column(UTCDateTime, nullable=False, default=utcnow, onupdate=utcnow)
     deleted_at = Column(UTCDateTime, nullable=True)  # Part 1.4
+    public_key = Column(String(64), nullable=False, unique=True)  # Part 5
+    allowed_origins = Column(JSON, nullable=False, default=list)  # Part 5
 
